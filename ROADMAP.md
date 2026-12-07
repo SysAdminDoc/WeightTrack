@@ -975,13 +975,6 @@ Audit-only pass at HEAD `9d70b97` (v0.5.0, tree clean). Baseline: 507 core + 1,3
   Acceptance: with the phone attached, `ANDROID_SERIAL=<its serial> ./gradlew :benchmark:connectedBenchmarkAndroidTest` completes; `tools/benchmark-budgets.json` is reset from that device; the 500 ms open and 100 ms range-switch clauses are judged against it and either met or turned into their own items; frame timing is recorded if the phone's frame timeline carries `frameDurationCpuMs`.
   Complexity: S
 
-- [ ] P3: A Settings switch answers only on the switch itself
-  Why: `ToggleRow` lays out a plain `Text` beside a `Switch`, and only the switch is clickable, so tapping the words of a row does nothing (seen on an S22 on 2026-12-07 with `Hide the number while weighing in`). The row is also two elements to a screen reader rather than one toggle.
-  Evidence: `app/src/main/java/com/weighttrack/ui/settings/SettingsControls.kt` (`ToggleRow`)
-  Touches: `SettingsControls.kt`, the accessibility gate under `app/src/test/java/com/weighttrack/ui/a11y/`
-  Acceptance: the whole row toggles (`Modifier.toggleable` with `Role.Switch`, the `Switch` itself passive), screen readers announce one switch with its label, and the touch-target checks still pass in every appearance.
-  Complexity: S
-
 - [ ] P3: Let the accessibility gate render dialogs
   Why: thirteen of the sixteen dialogs hold a text field, and none of them is checked for touch targets, contrast, right-to-left, light theme or 200 percent font, because a fixture holding one hung `ScreenStateCoverageTest` for sixty seconds and failed with `AppNotIdleException`. It sat in Roadmap_Blocked.md from 2026-09-03. Probed again 2026-12-07 on the same Compose and Robolectric versions: the hang needs a display qualifier. A text-field dialog never goes idle under `@Config(qualifiers = "w411dp-h6000dp")`, and not under a phone-height `w411dp-h891dp` either, while the same dialog with the app theme, a scrolling column and three fields, in a class on Robolectric's default display, settles in under two seconds with all three fields readable.
   Evidence: `app/src/test/java/com/weighttrack/ui/a11y/ScreenStateCoverageTest.kt` (the class-level qualifier, there so scrolling screens lay out to the bottom); `MeasurementSetDialog` in `app/src/main/java/com/weighttrack/ui/measurements/MeasurementsScreen.kt`
