@@ -676,6 +676,53 @@ class ScaleViewModelTest {
         }
 
     @Test
+    fun `Bluetooth going off clears the scales nearby`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        scanEvents.emit(ScaleScanEvent.Found(standardScale))
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.devices).containsExactly(standardScale)
+
+        scanEvents.emit(ScaleScanEvent.Failed(ScaleProblem.BLUETOOTH_OFF))
+        advanceUntilIdle()
+
+        // Every "Use this one" left under the Bluetooth message could only fail.
+        assertThat(viewModel.state.value.problem).isEqualTo(ScaleProblem.BLUETOOTH_OFF)
+        assertThat(viewModel.state.value.devices).isEmpty()
+    }
+
+    @Test
+    fun `a connection lost to Bluetooth going off clears the scales nearby`() =
+        runTest(dispatcher) {
+            val other = ScaleDevice("22:33:44:55:66:77", "Other", ScaleKind.STANDARD_SERVICE)
+            connectScript = { flowOf(ScaleConnectionEvent.Failed(ScaleProblem.BLUETOOTH_OFF)) }
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            scanEvents.emit(ScaleScanEvent.Found(standardScale))
+            scanEvents.emit(ScaleScanEvent.Found(other))
+            advanceUntilIdle()
+
+            viewModel.connectTo(standardScale)
+            advanceUntilIdle()
+
+            assertThat(viewModel.state.value.problem).isEqualTo(ScaleProblem.BLUETOOTH_OFF)
+            assertThat(viewModel.state.value.devices).isEmpty()
+        }
+
+    @Test
+    fun `a scan that fails for another reason keeps the scales nearby`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        scanEvents.emit(ScaleScanEvent.Found(standardScale))
+        scanEvents.emit(ScaleScanEvent.Failed(ScaleProblem.SCAN_FAILED))
+        advanceUntilIdle()
+
+        // The radio is still on, so a scale already seen can still be picked.
+        assertThat(viewModel.state.value.problem).isEqualTo(ScaleProblem.SCAN_FAILED)
+        assertThat(viewModel.state.value.devices).containsExactly(standardScale)
+    }
+
+    @Test
     fun `a question on screen outlives Bluetooth going off`() = runTest(dispatcher) {
         profiles.ensureDefault()
         val alice = profiles.observeAll().first().single().id

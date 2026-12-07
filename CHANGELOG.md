@@ -18,6 +18,8 @@
 
 - Switching Bluetooth off in the middle of a weigh-in says so. The screen used to sit on "Step on the scale" until you left it, because Android tells an app nothing when the radio goes away while it's talking to a scale. It now says Bluetooth is off, and once it's back on "Try again" finds the scale. A question about a reading that had already arrived stays on screen instead of being swapped for the Bluetooth message.
 
+- Turning Bluetooth off during a weigh-in clears the list of scales nearby. Each one stayed under the Bluetooth message with a "Use this one" button that could only fail.
+
 ## 0.5.4 (2026-09-14)
 
 - The big figure on Home can be your actual reading instead of the trend. The trend is still the number worth acting on, because one heavy dinner barely moves it, but while you are losing weight it sits above the scale by design, and being shown something higher than what you just stood on reads as the app arguing with you rather than smoothing anything. Settings, under Trend smoothing, now has a switch for it. Turn it off and Home shows the weight you last recorded and says so. The trend line stays on the chart, and the rate, the projection and the milestones are all still worked out from it, because those are the things it is genuinely better at.

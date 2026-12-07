@@ -188,7 +188,7 @@ class ScaleViewModel @Inject constructor(
         quietJob?.cancel()
         val problem = scanner.problem()
         if (problem != null) {
-            _state.update { it.copy(stage = ScaleStage.BLOCKED, problem = problem) }
+            _state.update { it.blockedBy(problem) }
             return
         }
         answered = false
@@ -231,11 +231,7 @@ class ScaleViewModel @Inject constructor(
                 // A reading already in hand needs nothing more from the radio. Bluetooth going
                 // off in the moment a reading settles used to swap the question about it for a
                 // Bluetooth problem, and trying again from there threw the reading away.
-                if (it.reading != null) {
-                    it
-                } else {
-                    it.copy(stage = ScaleStage.BLOCKED, problem = event.reason)
-                }
+                if (it.reading != null) it else it.blockedBy(event.reason)
             }
 
             is ScaleScanEvent.Found -> {
@@ -304,11 +300,7 @@ class ScaleViewModel @Inject constructor(
                         // stays out of the list of scales to pick from and is not connected to
                         // on sight either, so "Try again" searched for ever for a scale that
                         // was sitting there advertising.
-                        it.copy(
-                            stage = ScaleStage.BLOCKED,
-                            problem = end.reason,
-                            connectedTo = null,
-                        )
+                        it.blockedBy(end.reason).copy(connectedTo = null)
                     }
                     return@launch
                 }
@@ -580,7 +572,24 @@ class ScaleViewModel @Inject constructor(
         super.onCleared()
     }
 
+    /**
+     * Stopped by [problem]. When the radio is off or out of reach, every scale in the nearby
+     * list is a "Use this one" that can only fail, so the list goes too and the search that
+     * follows fills it again.
+     */
+    private fun ScaleUiState.blockedBy(problem: ScaleProblem): ScaleUiState = copy(
+        stage = ScaleStage.BLOCKED,
+        problem = problem,
+        devices = if (problem in RADIO_OUT_OF_REACH) emptyList() else devices,
+    )
+
     companion object {
+        private val RADIO_OUT_OF_REACH = setOf(
+            ScaleProblem.NO_BLUETOOTH_HARDWARE,
+            ScaleProblem.BLUETOOTH_OFF,
+            ScaleProblem.PERMISSION_MISSING,
+        )
+
         /** How long to wait for a body composition to follow a weight. */
         const val SETTLE_MILLIS = 1_200L
 
