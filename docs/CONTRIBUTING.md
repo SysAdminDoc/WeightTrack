@@ -12,8 +12,8 @@ Open an issue. The things that actually help:
 - The app version, from Settings at the bottom of the screen.
 
 If the app crashed, Settings has a crash log viewer. The logs hold no readings, no food and no
-addresses, so they are safe to paste into an issue. Screenshots are welcome; blank them where a
-weight appears if you would rather not share it.
+addresses, so they are safe to paste into an issue. Screenshots are welcome. Blank out any weight
+you'd rather not share.
 
 Please do not put a security problem in an issue. See [SECURITY.md](SECURITY.md).
 
@@ -40,7 +40,7 @@ You need Android Studio, or the command line SDK with JDK 17 or newer.
 ./gradlew :app:assemblePlayDebug :app:assembleFossDebug
 ```
 
-Run all of those before you open the pull request. There is no CI here on purpose: everything is
+Run all of those before you open the pull request. There is no CI here on purpose. Everything is
 built and checked on a machine somebody owns.
 
 What gets a change merged quickly:
@@ -55,12 +55,12 @@ What gets a change merged quickly:
   the reason a lot of pull requests sit unread.
 
 The maths lives in `core`, which is plain Kotlin with no Android imports and is shared with the
-watch. If something can go there, it should: it is the part that can be tested properly.
+watch. If something can go there, it should, because that's the part that can be tested properly.
 
 ## Translations
 
 Everything a person reads is already in `app/src/main/res/values/strings.xml`. A translation is a
-new `values-xx/strings.xml` beside it and nothing else. Plurals matter here; several strings use
+new `values-xx/strings.xml` beside it and nothing else. Plurals matter here. Several strings use
 them, and a language with different rules needs its own.
 
 ## What the code looks like

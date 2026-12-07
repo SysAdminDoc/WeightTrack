@@ -19,16 +19,6 @@
 
 A free, open-source Android app for tracking weight loss. No subscription, no account, no ads. There is no server behind it: your readings go only where you send them, in an export you take or a folder you point sync at.
 
-Version 0.5.4 lets Home show the weight you actually recorded instead of the trend. The trend is still the better number to act on, but while you are losing it sits above the scale, and a figure higher than the one you just stood on is not what most people want greeting them. There is a switch for it in Settings under Trend smoothing.
-
-Version 0.5.3 before it refuses a height that could not be anybody's. Type 6 into a field labelled inches, meaning six foot, and the app used to keep 152 mm and work every body figure out from it: one phone read a BMI of 4805.7 and offered a healthy weight range of 0.9 to 1.3 lb. BMI, the healthy range, resting burn and body fat now say nothing rather than answer from a height nobody has.
-
-Version 0.5.2 before it matters if your phone is one of the Samsung handsets on Android 16 that report Health Connect as present without shipping any of its screens. Pressing Connect there handed the request to Android's own permission dialog, which then had nowhere to send the health part and died, taking you back to your home screen. It looked like WeightTrack crashing. The app now checks that something can answer before it offers.
-
-Version 0.5.1 before it is a correction release, and worth taking if you use a household, a launcher shortcut or Health Connect. Saving a weight from the icon's long-press could file the same reading three times. In a household, meals and glasses of water were written to Health Connect for whoever was on screen rather than the person it belongs to, and deleting the first person the app ever made never reached your other phone. Switching off one app in Health Connect could cost you the whole morning's reading. Editing a target that belonged to one weekday quietly replaced the one every other day was using. Searching the USDA database for an ordinary ingredient could take the Foods screen down.
-
-Version 0.5.0 before it is the big one for anyone syncing between two phones or taking a GLP-1. Sync no longer trusts either device's clock and remembers a deletion until every device has seen it. There's an optional injection log with dose, site rotation, side effects and a one-page report for an appointment. The app reads your periods if you let it, so half a kilogram of water stops reading as a gain. The chart counts from a day you pick and says what that stretch did against the one before it. And the widget, tile and complication can show a direction instead of a weight.
-
 Most weight apps hide the trend line, the goal projection, body measurements or a working export behind a monthly plan. MyFitnessPal even took the barcode scanner away from people who had used it free for a decade. WeightTrack ships the lot for nothing, and the MIT licence means it cannot be taken back later.
 
 ## Screenshots
@@ -43,9 +33,9 @@ Most weight apps hide the trend line, the goal projection, body measurements or 
 
 ## What it does
 
-**The trend, not the noise.** Your weight swings a kilogram or two a day on water alone. WeightTrack draws the raw readings faded behind a smoothed line, so what you see is the direction you are actually going. The default smoothing is the Hacker's Diet exponential moving average, made gap-aware: come back after three weeks off and the line catches up properly instead of pretending nothing happened. There is a second mode in Settings that carries the direction you are heading alongside the weight, which keeps up with a steady loss rather than reading a few hundred grams high all the way through one. Whichever you pick is what your weekly figure, your milestones and your projected date are worked out from.
+**The trend line.** Your weight swings a kilogram or two a day on water alone. WeightTrack draws the raw readings faded behind a smoothed line, so what you see is the direction you are actually going. The default smoothing is the Hacker's Diet exponential moving average, made gap-aware: come back after three weeks off and the line catches up properly instead of pretending nothing happened. There is a second mode in Settings that carries the direction you are heading alongside the weight, which keeps up with a steady loss rather than reading a few hundred grams high all the way through one. Whichever you pick is what your weekly figure, your milestones and your projected date are worked out from.
 
-**A goal date you can believe.** The app fits a line to your recent trend and works out when you would reach your target at that rate, with a range around it rather than one falsely precise day. If the trend is flat, or heading the wrong way, it says so instead of inventing a date in 2071. Tap the date and it shows its working: the days it used, the rate it found and the spread, so you can judge the answer rather than take it on faith.
+**A goal date you can believe.** The app fits a line to your recent trend and works out when you would reach your target at that rate, with a range around it rather than one falsely precise day. If the trend is flat, or heading the wrong way, it says so instead of inventing a date in 2071. Tap the date and it shows its working: the days it used, the rate it found and the spread, so you can judge the answer for yourself.
 
 **Milestones.** A 20 kg goal is discouraging. The next 2 kg is not. WeightTrack splits the journey automatically and marks each one off against the smoothed line, so a single dehydrated morning cannot award a milestone that gets taken back tomorrow.
 
@@ -80,7 +70,7 @@ Most weight apps hide the trend line, the goal projection, body measurements or 
 
 ## What it will not do
 
-No ads. No subscription. No account. No analytics. No proprietary cloud. No automated coach. Cloud backup is switched off deliberately, which is why the export has to be good.
+There are no ads, subscriptions, accounts or analytics, no proprietary cloud and no automated coach. Cloud backup is switched off deliberately, which is why the export has to be good.
 
 ## Installing
 
@@ -128,9 +118,10 @@ pwsh -NoProfile -File tools/check-benchmark-budgets.ps1
 
 The suppressions are what let it run on an emulator at all. Numbers from one are noisy and slower
 than any real phone, so the budgets in `tools/benchmark-budgets.json` are a regression guard
-rather than a target: they are set from measured runs on one pinned emulator and mean nothing on
+rather than a target. They are set from measured runs on one pinned emulator and mean nothing on
 different hardware. Reset them when you change device. `tools/test-benchmark-budget-gate.ps1`
 proves the check can fail.
+
 Every normal build uses strict dependency locks and checks the SHA-256 of each downloaded plugin
 or library. To review an intentional dependency update, regenerate the trust files from a fresh
 cache and then run the negative trust checks:
@@ -182,7 +173,7 @@ See [ROADMAP.md](ROADMAP.md). Next up: dropping a stale block of demographics th
 sync still carry, showing what's in an encrypted archive before it's restored, and saying so when
 Health Connect hands over only the last thirty days.
 
-Contributions are welcome: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) says what helps.
+Contributions are welcome, and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) says what helps.
 
 ### How sync works
 
@@ -194,7 +185,7 @@ What travels: weigh-ins, body measurements, water, fasts, goals, calorie and mac
 
 If the server is on your own network rather than a hosted one, Android 17 and later ask your permission before the app may reach it. WeightTrack requests that only when the address really is a local one, and says so on the settings screen when it is missing.
 
-Something you delete is remembered until every device you sync with has published a file saying it has seen it, so a phone that spends a year in a drawer cannot bring the reading back when it returns. That means the deletion notes stay for as long as a device you own has not synced. If one is sold, lost or broken, Settings lists your devices and one tap says so: the others stop waiting for it, and nothing it ever sent is removed. The same tap puts it back if you change your mind.
+Something you delete is remembered until every device you sync with has published a file saying it has seen it, so a phone that spends a year in a drawer cannot bring the reading back when it returns. That means the deletion notes stay for as long as a device you own has not synced. If one is sold, lost or broken, Settings lists your devices and one tap says so. The others stop waiting for it, and nothing it ever sent is removed. The same tap puts it back if you change your mind.
 
 ## License
 

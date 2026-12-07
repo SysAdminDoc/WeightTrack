@@ -1,7 +1,7 @@
 # Security
 
 WeightTrack keeps your data on your phone. There is no account, no server of ours, and nothing to
-breach at our end. The risk that matters for a sideloaded app is different: you have to be sure the
+breach at our end. The risk that matters for a sideloaded app is a different one. You have to be sure the
 APK you downloaded is the one we built, and that an update is signed by the same key as the install
 it replaces.
 
@@ -10,8 +10,8 @@ This page tells you how to check both, and it is the permanent record of which s
 ## Verifying a download
 
 Every release ships a SHA-256 list beside the APKs. It's called `SHA256SUMS.txt` from v0.4.1
-onward; v0.3.1 and v0.4.0 published the same thing as `SHA256SUMS`, and v0.1.0 and v0.2.0 published
-nothing of the kind.
+onward. Releases v0.3.1 and v0.4.0 published the same thing as `SHA256SUMS`, and v0.1.0 and v0.2.0
+published nothing of the kind.
 
 ### 1. Check the file you downloaded is the file we published
 
@@ -27,7 +27,7 @@ Windows PowerShell:
 Get-FileHash -Algorithm SHA256 .\WeightTrack-v0.5.1-play-release.apk
 ```
 
-Compare the hash against the matching line in `SHA256SUMS.txt`. Case doesn't matter; the digits do.
+Compare the hash against the matching line in `SHA256SUMS.txt`. Case doesn't matter, only the digits do.
 
 ### 2. Check who signed it
 
@@ -78,7 +78,7 @@ back.
 
 ## Key rotation policy
 
-A signing key is only useful as a promise if the promise is written down before it's needed. So:
+A signing key is only useful as a promise if the promise is written down before it's needed. These are the rules:
 
 - Both the old and the new fingerprint are published on this page before an update signed with a
   new key is released.
@@ -114,16 +114,16 @@ tampered checksum, and fails if any of those is accepted.
 
 ## Trusting your own server's certificate
 
-Sync talks to a WebDAV server you choose. Plain `http://` is refused: everything the app sends
-carries either a password or a record of what you eat.
+Sync talks to a WebDAV server you choose. Plain `http://` is refused, because everything the app
+sends carries either a password or a record of what you eat.
 
 A server on your own network usually has a certificate it signed itself, which nothing on the
 phone has any reason to believe. Rather than asking you to turn certificate checking off, the app
 lets you pick the certificate your server presents, and then accepts that exact certificate.
 
-Exact means exact. The bytes the server presents are compared against the bytes you picked, with
-no chain building and no delegation. Picking a certificate authority's file gains an attacker
-nothing: nothing that authority signs is trusted, only the file itself, and only for the host you
+The bytes the server presents are compared against the bytes you picked, with no chain building
+and no delegation. Picking a certificate authority's file gains an attacker nothing, because
+nothing that authority signs is trusted. Only the file itself is, and only for the host you
 configured. The certificate's own expiry is checked, so a key taken from a server years ago does
 not keep working. Everything the public authorities already vouch for is checked the ordinary way,
 so pinning your own server never weakens the check on a hosted one.
