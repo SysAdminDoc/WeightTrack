@@ -25,11 +25,15 @@ import com.weighttrack.data.repo.WeightRepository
 import com.weighttrack.widget.SurfaceUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -170,10 +174,16 @@ class ScaleViewModel @Inject constructor(
                 ambiguousProfiles = emptyList(),
                 liveGrams = null,
                 savedGrams = null,
+                // Starting again means nothing is connected. See the connection going below.
+                connectedTo = null,
             )
         }
         scanJob?.cancel()
         settleJob?.cancel()
+        // The connection goes too. "Not me" inside the moment a reading takes to settle used to
+        // leave it open with nothing listening, and a scale that is being held on to does not
+        // advertise, so the search that followed could not find it.
+        connectJob?.cancel()
         scanJob = viewModelScope.launch {
             scanner.scan().collect(::onScanEvent)
         }
@@ -195,7 +205,11 @@ class ScaleViewModel @Inject constructor(
                 if (
                     event.device.kind != ScaleKind.BROADCAST &&
                     event.device.address == rememberedAddress &&
-                    _state.value.connectedTo == null
+                    _state.value.connectedTo == null &&
+                    // Only while looking. A scale that has just failed is still advertising, and
+                    // dialling it on every one of those would swap the problem on screen for
+                    // "Step on the scale" and back several times a second.
+                    _state.value.stage == ScaleStage.SEARCHING
                 ) {
                     connectTo(event.device)
                 }
@@ -230,27 +244,77 @@ class ScaleViewModel @Inject constructor(
             it.copy(stage = ScaleStage.WAITING_FOR_WEIGHT, connectedTo = device, problem = null)
         }
         connectJob = viewModelScope.launch {
-            connection.connect(device).collect { event ->
+            var attempt = 1
+            while (true) {
+                val end = connectOnce(device) ?: return@launch
+                // A reading already in hand outlives the connection dropping: the scale
+                // hanging up right after sending is normal behaviour, not a failure, and
+                // it means nothing more is coming, so there is nothing left to wait for.
+                if (_state.value.reading != null) {
+                    settle(device, immediately = true)
+                    return@launch
+                }
+                if (!end.worthAnotherTry || attempt >= CONNECT_ATTEMPTS) {
+                    _state.update {
+                        // Let go of as well as reported. Held on to, the scale that just failed
+                        // stays out of the list of scales to pick from and is not connected to
+                        // on sight either, so "Try again" searched for ever for a scale that
+                        // was sitting there advertising.
+                        it.copy(
+                            stage = ScaleStage.BLOCKED,
+                            problem = end.reason,
+                            connectedTo = null,
+                        )
+                    }
+                    return@launch
+                }
+                attempt++
+                delay(CONNECT_RETRY_MILLIS)
+            }
+        }
+    }
+
+    /** How one attempt at a connection ended. */
+    private class ConnectionEnd(val reason: ScaleProblem, val worthAnotherTry: Boolean)
+
+    /**
+     * One attempt at a connection, through to the event that ends it.
+     *
+     * About one connect in ten on a real radio never forms. Android reports it lost a fraction
+     * of a second after being asked, with no word that it was ever up (GATT status 133), and the
+     * same request made again goes through. That is the only ending worth another try. A link
+     * that came up and then dropped is the scale hanging up, and one that took a long time to
+     * fail is a scale that has gone back to sleep, where every further try is another half
+     * minute of spinner.
+     *
+     * Null when the connection ended without saying why, which leaves nothing to report.
+     */
+    private suspend fun connectOnce(device: ScaleDevice): ConnectionEnd? = coroutineScope {
+        var cameUp = false
+        var quick = true
+        val clock = launch {
+            delay(QUICK_FAILURE_MILLIS)
+            quick = false
+        }
+        val failed = connection.connect(device)
+            .onEach { event ->
                 when (event) {
-                    is ScaleConnectionEvent.Connected -> Unit
+                    is ScaleConnectionEvent.Connected -> cameUp = true
                     is ScaleConnectionEvent.Live -> _state.update {
                         if (it.reading == null) it.copy(liveGrams = event.grams) else it
                     }
                     is ScaleConnectionEvent.Measured -> onReading(event.assembled, device)
-                    is ScaleConnectionEvent.Failed -> {
-                        // A reading already in hand outlives the connection dropping: the scale
-                        // hanging up right after sending is normal behaviour, not a failure, and
-                        // it means nothing more is coming, so there is nothing left to wait for.
-                        if (_state.value.reading != null) {
-                            settle(device, immediately = true)
-                        } else {
-                            _state.update {
-                                it.copy(stage = ScaleStage.BLOCKED, problem = event.reason)
-                            }
-                        }
-                    }
+                    is ScaleConnectionEvent.Failed -> Unit
                 }
             }
+            .filterIsInstance<ScaleConnectionEvent.Failed>()
+            .firstOrNull()
+        clock.cancel()
+        failed?.let {
+            ConnectionEnd(
+                reason = it.reason,
+                worthAnotherTry = it.reason == ScaleProblem.CONNECTION_LOST && !cameUp && quick,
+            )
         }
     }
 
@@ -474,5 +538,19 @@ class ScaleViewModel @Inject constructor(
     companion object {
         /** How long to wait for a body composition to follow a weight. */
         const val SETTLE_MILLIS = 1_200L
+
+        /** How many times a connection that never formed is asked for before giving up. */
+        const val CONNECT_ATTEMPTS = 3
+
+        /** A breath between attempts, so the stack has let go of the last one. */
+        const val CONNECT_RETRY_MILLIS = 300L
+
+        /**
+         * How soon a connection has to fail to count as one that never formed.
+         *
+         * The failure worth retrying arrives well inside a second. A scale that is not there
+         * any more takes Android thirty seconds to give up on.
+         */
+        const val QUICK_FAILURE_MILLIS = 5_000L
     }
 }

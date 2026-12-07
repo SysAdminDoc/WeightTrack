@@ -25,10 +25,13 @@ import com.weighttrack.wear.WearSummaryBuilder
 import com.weighttrack.widget.SurfaceUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -70,6 +73,10 @@ class ScaleViewModelTest {
         MutableSharedFlow<ScaleConnectionEvent>(replay = 16, extraBufferCapacity = 32)
     private var scanProblem: ScaleProblem? = null
     private var connectedAddress: String? = null
+    private var connectAttempts = 0
+
+    /** What each attempt at connecting does, by its number. The shared flow unless a test says. */
+    private var connectScript: (Int) -> Flow<ScaleConnectionEvent> = { connectionEvents }
 
     private val scanner = object : ScaleScanner {
         override fun problem(): ScaleProblem? = scanProblem
@@ -80,7 +87,8 @@ class ScaleViewModelTest {
     private val connection = object : ScaleConnection {
         override fun connect(device: ScaleDevice): Flow<ScaleConnectionEvent> {
             connectedAddress = device.address
-            return connectionEvents
+            connectAttempts++
+            return connectScript(connectAttempts)
         }
     }
 
@@ -482,6 +490,183 @@ class ScaleViewModelTest {
 
         assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
         assertThat(viewModel.state.value.problem).isEqualTo(ScaleProblem.CONNECTION_LOST)
+    }
+
+    private val neverCameUp = ScaleConnectionEvent.Failed(ScaleProblem.CONNECTION_LOST)
+
+    private fun measured(grams: Int) = ScaleConnectionEvent.Measured(
+        AssembledReading(ScaleReading(grams = grams), revisesPrevious = false),
+    )
+
+    @Test
+    fun `a connection that never came up is tried again`() = runTest(dispatcher) {
+        // Seen on a real radio: about one connect in ten fails to form at all, a fraction of a
+        // second after it was asked for (GATT status 133), and asking again works. The first
+        // one used to end the weigh-in with "the scale stopped talking".
+        connectScript = { attempt -> if (attempt == 1) flowOf(neverCameUp) else connectionEvents }
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.connectTo(standardScale)
+        advanceUntilIdle()
+
+        assertThat(connectAttempts).isEqualTo(2)
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.WAITING_FOR_WEIGHT)
+        assertThat(viewModel.state.value.problem).isNull()
+
+        connectionEvents.emit(ScaleConnectionEvent.Connected)
+        connectionEvents.emit(measured(82_500))
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.SAVED)
+        assertThat(weightRepository.latest()!!.grams).isEqualTo(82_500)
+    }
+
+    @Test
+    fun `a scale that cannot be reached is given up on after three tries`() = runTest(dispatcher) {
+        connectScript = { flowOf(neverCameUp) }
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.connectTo(standardScale)
+        advanceUntilIdle()
+
+        assertThat(connectAttempts).isEqualTo(3)
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
+        assertThat(viewModel.state.value.problem).isEqualTo(ScaleProblem.CONNECTION_LOST)
+    }
+
+    @Test
+    fun `a connection that came up and then dropped is not tried again`() = runTest(dispatcher) {
+        // The scale was reached and hung up. That is an answer from the scale, not a link that
+        // failed to form, and dialling it twice more only keeps somebody waiting.
+        connectScript = { flowOf(ScaleConnectionEvent.Connected, neverCameUp) }
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.connectTo(standardScale)
+        advanceUntilIdle()
+
+        assertThat(connectAttempts).isEqualTo(1)
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
+        assertThat(viewModel.state.value.problem).isEqualTo(ScaleProblem.CONNECTION_LOST)
+    }
+
+    @Test
+    fun `a scale that takes half a minute to fail is not tried again`() = runTest(dispatcher) {
+        // A scale that has gone back to sleep fails slowly: Android waits thirty seconds for it
+        // before giving up. Three of those in a row is a minute and a half of spinner.
+        connectScript = {
+            flow {
+                delay(30_000)
+                emit(neverCameUp)
+            }
+        }
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.connectTo(standardScale)
+        advanceUntilIdle()
+
+        assertThat(connectAttempts).isEqualTo(1)
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
+    }
+
+    @Test
+    fun `trying again after a failed connection reaches the remembered scale`() =
+        runTest(dispatcher) {
+            settingsRepository.setScale(standardScale.address, standardScale.name)
+            var reachable = false
+            connectScript = { if (reachable) connectionEvents else flowOf(neverCameUp) }
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            scanEvents.emit(ScaleScanEvent.Found(standardScale))
+            advanceUntilIdle()
+            assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
+            val failed = connectAttempts
+
+            // The scale is still on the air. "Try again" used to search for ever, because the
+            // scale that had just failed was still held as the one connected to, which kept it
+            // out of the list and stopped it being connected to on sight.
+            reachable = true
+            viewModel.start()
+            advanceUntilIdle()
+
+            assertThat(connectAttempts).isEqualTo(failed + 1)
+            assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.WAITING_FOR_WEIGHT)
+        }
+
+    @Test
+    fun `a scale that failed is offered again rather than hidden`() = runTest(dispatcher) {
+        connectScript = { flowOf(neverCameUp) }
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        scanEvents.emit(ScaleScanEvent.Found(standardScale))
+        advanceUntilIdle()
+        viewModel.connectTo(standardScale)
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
+
+        viewModel.start()
+        advanceUntilIdle()
+
+        // The list leaves out whichever scale is connected, so one that is not has to say so.
+        assertThat(viewModel.state.value.devices).contains(standardScale)
+        assertThat(viewModel.state.value.connectedTo).isNull()
+    }
+
+    @Test
+    fun `a scale that failed is left alone until somebody asks`() = runTest(dispatcher) {
+        settingsRepository.setScale(standardScale.address, standardScale.name)
+        connectScript = { flowOf(neverCameUp) }
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        scanEvents.emit(ScaleScanEvent.Found(standardScale))
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
+        val failed = connectAttempts
+
+        // It goes on advertising, and each of those is another sighting of the remembered scale.
+        scanEvents.emit(ScaleScanEvent.Found(standardScale))
+        scanEvents.emit(ScaleScanEvent.Found(standardScale))
+        advanceUntilIdle()
+
+        assertThat(connectAttempts).isEqualTo(failed)
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
+        assertThat(viewModel.state.value.problem).isEqualTo(ScaleProblem.CONNECTION_LOST)
+    }
+
+    @Test
+    fun `saying not me lets go of the scale it came from`() = runTest(dispatcher) {
+        weightRepository.add(grams = 82_500)
+        var collectors = 0
+        connectScript = {
+            flow {
+                collectors++
+                try {
+                    emit(ScaleConnectionEvent.Connected)
+                    emit(measured(62_000))
+                    delay(Long.MAX_VALUE)
+                } finally {
+                    collectors--
+                }
+            }
+        }
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.connectTo(standardScale)
+        // Not idle: the reading is on screen and has not settled, which is when the connection
+        // is still open.
+        dispatcher.scheduler.runCurrent()
+        assertThat(viewModel.state.value.needsConfirming).isTrue()
+        assertThat(collectors).isEqualTo(1)
+
+        viewModel.discard()
+        dispatcher.scheduler.runCurrent()
+
+        assertThat(collectors).isEqualTo(0)
+        assertThat(viewModel.state.value.connectedTo).isNull()
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.SEARCHING)
     }
 
     @Test
