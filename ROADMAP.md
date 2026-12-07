@@ -989,6 +989,13 @@ Audit-only pass at HEAD `9d70b97` (v0.5.0, tree clean). Baseline: 507 core + 1,3
   Acceptance: the whole row toggles (`Modifier.toggleable` with `Role.Switch`, the `Switch` itself passive), screen readers announce one switch with its label, and the touch-target checks still pass in every appearance.
   Complexity: S
 
+- [ ] P3: Let the accessibility gate render dialogs
+  Why: thirteen of the sixteen dialogs hold a text field, and none of them is checked for touch targets, contrast, right-to-left, light theme or 200 percent font, because a fixture holding one hung `ScreenStateCoverageTest` for sixty seconds and failed with `AppNotIdleException`. It sat in Roadmap_Blocked.md from 2026-09-03. Probed again 2026-12-07 on the same Compose and Robolectric versions: the hang needs a display qualifier. A text-field dialog never goes idle under `@Config(qualifiers = "w411dp-h6000dp")`, and not under a phone-height `w411dp-h891dp` either, while the same dialog with the app theme, a scrolling column and three fields, in a class on Robolectric's default display, settles in under two seconds with all three fields readable.
+  Evidence: `app/src/test/java/com/weighttrack/ui/a11y/ScreenStateCoverageTest.kt` (the class-level qualifier, there so scrolling screens lay out to the bottom); `MeasurementSetDialog` in `app/src/main/java/com/weighttrack/ui/measurements/MeasurementsScreen.kt`
+  Touches: a dialog coverage class beside `ScreenStateCoverageTest`, with no qualifier and the same seven appearances; dialog fixtures; `ScreenCoverageTest`, so a dialog without a fixture fails
+  Acceptance: every dialog renders in all seven appearances and passes the same three checks; `ScreenCoverageTest` fails when a dialog has no fixture; the new class finishes in well under a minute. If the font-size, direction or locale overrides bring the hang back, the note says which one and the rest still ship.
+  Complexity: M
+
 ## Never
 
 Ads. Subscriptions. Accounts. Proprietary cloud. Automated coaching. Social feed. Google Fit API. Moving a shipped feature behind anything.
