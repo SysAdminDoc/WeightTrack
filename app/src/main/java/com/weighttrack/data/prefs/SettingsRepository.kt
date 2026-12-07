@@ -91,6 +91,15 @@ data class AppSettings(
      */
     val glanceOnlySurfaces: Boolean = false,
     /**
+     * Whether the weigh-in screen keeps what the scale measured to itself.
+     *
+     * Off by default. On, the screen says when the scale has been read and when the reading is
+     * saved, and prints neither the weight nor the body composition. It is for anybody who
+     * follows the trend and would rather not be shown a single morning: a scale with its display
+     * covered is no help if the phone reading it shows the weight in the largest type it has.
+     */
+    val hideWeighInNumber: Boolean = false,
+    /**
      * A day the chart counts from, when somebody has picked one.
      *
      * Null is the ordinary case and leaves the six fixed spans alone. Kept because the reason
@@ -376,6 +385,7 @@ class SettingsRepository @Inject constructor(
         nutritionEnabled = this[Keys.NUTRITION_ENABLED] ?: false,
         medicationEnabled = this[Keys.MEDICATION_ENABLED] ?: false,
         glanceOnlySurfaces = this[Keys.GLANCE_ONLY_SURFACES] ?: false,
+        hideWeighInNumber = this[Keys.HIDE_WEIGH_IN_NUMBER] ?: false,
         // Anything unreadable is treated as not set, rather than throwing on a screen somebody
         // just opened.
         chartSince = this[Keys.CHART_SINCE]
@@ -409,6 +419,11 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setGlanceOnlySurfaces(enabled: Boolean) = edit {
         it[Keys.GLANCE_ONLY_SURFACES] = enabled
+    }
+
+    /** Not stamped: what somebody wants printed on this phone is a fact about this phone. */
+    suspend fun setHideWeighInNumber(hide: Boolean) = edit {
+        it[Keys.HIDE_WEIGH_IN_NUMBER] = hide
     }
 
     /** Null clears it and puts the chart back on whichever fixed span is chosen. */
@@ -498,6 +513,7 @@ class SettingsRepository @Inject constructor(
         val NUTRITION_ENABLED = booleanPreferencesKey("nutrition_enabled")
         val MEDICATION_ENABLED = booleanPreferencesKey("medication_enabled")
         val GLANCE_ONLY_SURFACES = booleanPreferencesKey("glance_only_surfaces")
+        val HIDE_WEIGH_IN_NUMBER = booleanPreferencesKey("hide_weigh_in_number")
         val CHART_SINCE = stringPreferencesKey("chart_since")
         val USDA_API_KEY = stringPreferencesKey("usda_api_key")
         val IMPORT_LOWEST_OF_DAY = booleanPreferencesKey("import_lowest_of_day")

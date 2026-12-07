@@ -703,6 +703,29 @@ class ScaleViewModelTest {
     }
 
     @Test
+    fun `the number is printed unless somebody asked for it not to be`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value.hideNumber).isFalse()
+    }
+
+    @Test
+    fun `the weigh-in screen is told to keep the number to itself`() = runTest(dispatcher) {
+        settingsRepository.setHideWeighInNumber(true)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value.hideNumber).isTrue()
+
+        // Hidden is not skipped. The weigh-in is recorded exactly as it would be otherwise.
+        scanEvents.emit(broadcast(82_600))
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.SAVED)
+        assertThat(weightRepository.latest()!!.grams).isEqualTo(82_600)
+    }
+
+    @Test
     fun `the question goes once it has been answered`() = runTest(dispatcher) {
         weightRepository.add(grams = 82_500)
         val viewModel = viewModel()

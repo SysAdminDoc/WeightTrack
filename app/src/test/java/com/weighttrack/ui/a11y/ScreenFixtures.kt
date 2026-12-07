@@ -486,6 +486,27 @@ internal object ScreenFixtures {
                 onBack = {},
             )
         },
+        ScreenFixture("ScaleScreen", "saved with the number hidden") {
+            ScaleScreen(
+                state = ScaleUiState(
+                    stage = ScaleStage.SAVED,
+                    reading = com.weighttrack.core.scale.ScaleReading(grams = 81_500),
+                    savedGrams = 81_500,
+                    match = com.weighttrack.ble.ScaleMatch.MATCHES,
+                    rememberedName = "Weigh",
+                    hideNumber = true,
+                ),
+                permissions = listOf("android.permission.BLUETOOTH_SCAN"),
+                onRetry = {},
+                onConnect = {},
+                onSave = {},
+                onSaveToSuggested = {},
+                onSaveTo = {},
+                onDiscard = {},
+                onForgetScale = {},
+                onBack = {},
+            )
+        },
         ScreenFixture("CrashLogScreen", "empty") {
             CrashLogScreen(
                 state = CrashLogUiState(),

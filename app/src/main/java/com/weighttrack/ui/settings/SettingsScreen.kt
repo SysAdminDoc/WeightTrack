@@ -114,6 +114,7 @@ fun SettingsScreen(
         foodLoggingSection(settings, viewModel)
         medicationSection(settings, viewModel)
         glanceSection(settings, viewModel)
+        weighInSection(settings, viewModel)
         item {
             ReminderCard(
                 profile = activeProfile,

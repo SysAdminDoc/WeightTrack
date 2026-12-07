@@ -277,6 +277,32 @@ internal fun LazyListScope.glanceSection(
     }
 }
 
+/**
+ * Whether the weigh-in screen prints what the scale measured.
+ *
+ * Next to the glance switch because it answers the same wish from the other side: that one keeps
+ * the weight off the home screen and the watch, this one keeps it off the screen that reads it.
+ */
+internal fun LazyListScope.weighInSection(
+    settings: AppSettings,
+    viewModel: SettingsViewModel,
+) = item {
+    SettingsSection {
+        SectionHeading(stringResource(R.string.settings_weigh_in_heading))
+        Spacer(Modifier.height(4.dp))
+        ToggleRow(
+            label = stringResource(R.string.settings_hide_weigh_in_number),
+            checked = settings.hideWeighInNumber,
+            onCheckedChange = viewModel::setHideWeighInNumber,
+        )
+        Text(
+            text = stringResource(R.string.settings_hide_weigh_in_number_explained),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /** The one switch that turns the whole food half of the app on. */
 internal fun LazyListScope.foodLoggingSection(
     settings: AppSettings,

@@ -87,21 +87,40 @@ fun ScaleScreen(
                         Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        val shown = state.reading?.grams ?: state.savedGrams ?: state.liveGrams
-                        Text(
-                            text = shown
-                                ?.let { WeightFormatter.full(it, state.weightUnit) }
-                                ?: "--",
-                            style = HeroNumberStyle,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = headline(state),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
+                        if (state.hideNumber) {
+                            // Somebody who asked not to see the number gets the stage in its
+                            // place, so the screen still says plainly when the scale has been
+                            // read and when the reading is saved.
+                            Text(
+                                text = headline(state),
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.scale_number_hidden),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        } else {
+                            val shown = state.reading?.grams ?: state.savedGrams ?: state.liveGrams
+                            Text(
+                                text = shown
+                                    ?.let { WeightFormatter.full(it, state.weightUnit) }
+                                    ?: "--",
+                                style = HeroNumberStyle,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = headline(state),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                         if (state.stage == ScaleStage.SEARCHING ||
                             state.stage == ScaleStage.WAITING_FOR_WEIGHT
                         ) {
@@ -112,7 +131,8 @@ fun ScaleScreen(
                 }
             }
 
-            state.reading?.let { reading ->
+            // Everything on this card is a number off the scale, so it goes with the weight.
+            state.reading?.takeUnless { state.hideNumber }?.let { reading ->
                 item {
                     SectionCard {
                         SectionHeading(stringResource(R.string.scale_what_the_scale_measured))

@@ -1,6 +1,7 @@
 package com.weighttrack.ui.scale
 
 import android.content.Context
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -10,6 +11,8 @@ import com.weighttrack.ble.ScaleDevice
 import com.weighttrack.ble.ScaleKind
 import com.weighttrack.ble.ScaleMatch
 import com.weighttrack.ble.ScaleProblem
+import com.weighttrack.core.format.WeightFormatter
+import com.weighttrack.core.model.WeightUnit
 import com.weighttrack.core.scale.ScaleReading
 import com.weighttrack.ui.theme.WeightTrackTheme
 import org.junit.Rule
@@ -66,6 +69,13 @@ class ScaleScreenTest {
             useUnmergedTree = true,
         ).fetchSemanticsNodes().isNotEmpty()
 
+    /** Whether the fragment is anywhere a person or a screen reader would meet it. */
+    private fun mentions(fragment: String): Boolean =
+        compose.onAllNodes(
+            hasText(fragment, substring = true) or hasContentDescription(fragment, substring = true),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().isNotEmpty()
+
     @Test
     fun `a scale that was found and then dropped is not blamed on Bluetooth`() {
         show(ScaleUiState(stage = ScaleStage.BLOCKED, problem = ScaleProblem.CONNECTION_LOST))
@@ -101,6 +111,60 @@ class ScaleScreenTest {
         ).forEach { problem ->
             assertThat(blocked(problem)).isEqualTo(R.string.scale_nothing_to_listen_with)
         }
+    }
+
+    @Test
+    fun `a saved weigh-in prints what the scale measured`() {
+        // The control for the hidden case below: these are the things that go missing.
+        show(
+            ScaleUiState(
+                stage = ScaleStage.SAVED,
+                reading = reading,
+                savedGrams = reading.grams,
+                match = ScaleMatch.MATCHES,
+                connectedTo = scale,
+            ),
+        )
+
+        assertThat(mentions(WeightFormatter.full(reading.grams, WeightUnit.KG))).isTrue()
+        assertThat(mentions("22.5")).isTrue()
+        assertThat(says(R.string.scale_what_the_scale_measured)).isTrue()
+        assertThat(says(R.string.scale_number_hidden)).isFalse()
+    }
+
+    @Test
+    fun `a hidden weigh-in says it is saved and prints no number`() {
+        show(
+            ScaleUiState(
+                stage = ScaleStage.SAVED,
+                reading = reading,
+                savedGrams = reading.grams,
+                match = ScaleMatch.MATCHES,
+                connectedTo = scale,
+                hideNumber = true,
+            ),
+        )
+
+        assertThat(says(R.string.scale_saved)).isTrue()
+        assertThat(says(R.string.scale_number_hidden)).isTrue()
+        assertThat(mentions("81")).isFalse()
+        assertThat(mentions("22.5")).isFalse()
+        assertThat(says(R.string.scale_what_the_scale_measured)).isFalse()
+    }
+
+    @Test
+    fun `a hidden weigh-in does not print the number while it is still moving`() {
+        show(
+            ScaleUiState(
+                stage = ScaleStage.WAITING_FOR_WEIGHT,
+                liveGrams = 81_300,
+                connectedTo = scale,
+                hideNumber = true,
+            ),
+        )
+
+        assertThat(says(R.string.scale_step_on_the_scale)).isTrue()
+        assertThat(mentions("81")).isFalse()
     }
 
     @Test

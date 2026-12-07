@@ -85,6 +85,13 @@ data class ScaleUiState(
     val ambiguousProfiles: List<Profile> = emptyList(),
     /** Whether the search has been running long enough that a scale should have answered. */
     val searchedAWhile: Boolean = false,
+    /**
+     * Whether the screen keeps what the scale measured to itself.
+     *
+     * See `AppSettings.hideWeighInNumber`. The reading is recorded exactly as it would be
+     * otherwise; this only decides whether it is printed while somebody is standing there.
+     */
+    val hideNumber: Boolean = false,
 ) {
     /**
      * Whether the reading needs a yes before it is recorded.
@@ -166,7 +173,11 @@ class ScaleViewModel @Inject constructor(
             rememberedAddress = settings.scaleAddress
             rememberedActiveId = profileRepository.activeId()
             _state.update {
-                it.copy(weightUnit = settings.weightUnit, rememberedName = settings.scaleName)
+                it.copy(
+                    weightUnit = settings.weightUnit,
+                    rememberedName = settings.scaleName,
+                    hideNumber = settings.hideWeighInNumber,
+                )
             }
             start()
         }

@@ -290,6 +290,7 @@
     <string name="scale_use_this_one">Use this one</string>
     <string name="scale_forget_it">Forget it</string>
     <string name="scale_connection_lost_headline">The scale went quiet</string>
+    <string name="scale_number_hidden">The number is hidden. The switch for that is in Settings.</string>
     <string name="scale_nothing_answered_heading">Nothing has answered yet</string>
     <string name="scale_nothing_answered_wake">Step on the scale to wake it. Most only switch their Bluetooth on while somebody is standing on them.</string>
     <string name="scale_nothing_answered_other_app">Close the app that came with the scale, on this phone and any other nearby. A scale talks to one app at a time.</string>
@@ -816,6 +817,9 @@
     <string name="widget_on_your_trend">on your trend</string>
     <string name="settings_glance_heading">On the home screen and the watch</string>
     <string name="settings_glance_toggle">Show a direction, not a weight</string>
+    <string name="settings_weigh_in_heading">Weighing in on a Bluetooth scale</string>
+    <string name="settings_hide_weigh_in_number">Hide the number while weighing in</string>
+    <string name="settings_hide_weigh_in_number_explained">The weigh-in screen then says when the scale has been read and when the reading is saved, and prints neither the weight nor anything else the scale measured. It still goes into your log and your trend.</string>
     <string name="settings_glance_explained">The widget, the watch tile and the complication then say whether this morning was above or below your trend and by how much, and never print the weight itself. The app is unchanged.</string>
     <string name="reminder_title">Time to weigh in</string>
     <string name="reminder_title_for">Time to weigh in, %1$s</string>

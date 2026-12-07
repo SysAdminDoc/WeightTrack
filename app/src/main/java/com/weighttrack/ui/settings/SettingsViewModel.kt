@@ -306,6 +306,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setMedicationEnabled(enabled) }
     }
 
+    fun setHideWeighInNumber(hide: Boolean) {
+        viewModelScope.launch { settingsRepository.setHideWeighInNumber(hide) }
+    }
+
     fun setGlanceOnlySurfaces(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.setGlanceOnlySurfaces(enabled)
