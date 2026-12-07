@@ -267,7 +267,6 @@ fun ScaleScreen(
                                                 ),
                                             )
                                         }
-                                        Unit
                                     }
                                     else -> onRetry()
                                 }
@@ -282,6 +281,14 @@ fun ScaleScreen(
                                     },
                                 ),
                             )
+                        }
+                        if (state.problem == ScaleProblem.BOND_LOST) {
+                            // Back from removing the pairing, the screen still said the pairing
+                            // was lost, and leaving it was the only way to search again.
+                            Spacer(Modifier.height(6.dp))
+                            TextButton(onClick = onRetry) {
+                                Text(stringResource(R.string.scalescreen_try_again))
+                            }
                         }
                     }
                 }

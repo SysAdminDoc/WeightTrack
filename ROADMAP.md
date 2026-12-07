@@ -975,13 +975,6 @@ Audit-only pass at HEAD `9d70b97` (v0.5.0, tree clean). Baseline: 507 core + 1,3
   Acceptance: with the phone attached, `ANDROID_SERIAL=<its serial> ./gradlew :benchmark:connectedBenchmarkAndroidTest` completes; `tools/benchmark-budgets.json` is reset from that device; the 500 ms open and 100 ms range-switch clauses are judged against it and either met or turned into their own items; frame timing is recorded if the phone's frame timeline carries `frameDurationCpuMs`.
   Complexity: S
 
-- [ ] P3: A scale that forgot its pairing has no way back but leaving the weigh-in screen
-  Why: `BOND_LOST` puts up a card whose only button opens Android's Bluetooth settings. Unpairing and coming back shows the same card, since nothing on the screen checks again on return and the button never offers "Try again", so the only way on is to back out and open the weigh-in again.
-  Evidence: `app/src/main/java/com/weighttrack/ui/scale/ScaleScreen.kt` (the `ScaleProblem.BOND_LOST` branch of the problem card's button); no resume handling under `app/src/main/java/com/weighttrack/ui/scale/`
-  Touches: `ScaleScreen.kt`, `ScaleScreenTest.kt`
-  Acceptance: after the Bluetooth settings round trip the screen offers a way to search again without leaving it, and a screen test covers it.
-  Complexity: S
-
 - [ ] P3: A Settings switch answers only on the switch itself
   Why: `ToggleRow` lays out a plain `Text` beside a `Switch`, and only the switch is clickable, so tapping the words of a row does nothing (seen on an S22 on 2026-12-07 with `Hide the number while weighing in`). The row is also two elements to a screen reader rather than one toggle.
   Evidence: `app/src/main/java/com/weighttrack/ui/settings/SettingsControls.kt` (`ToggleRow`)

@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.weighttrack.R
@@ -42,13 +44,13 @@ class ScaleScreenTest {
     /** 81.5 kg and 22.5% body fat, neither of which appears in any wording on the screen. */
     private val reading = ScaleReading(grams = 81_500, bodyFatPercent = 22.5)
 
-    private fun show(state: ScaleUiState) {
+    private fun show(state: ScaleUiState, onRetry: () -> Unit = {}) {
         compose.setContent {
             WeightTrackTheme {
                 ScaleScreen(
                     state = state,
                     permissions = emptyList(),
-                    onRetry = {},
+                    onRetry = onRetry,
                     onConnect = {},
                     onSave = {},
                     onSaveToSuggested = {},
@@ -93,6 +95,31 @@ class ScaleScreenTest {
 
         assertThat(says(R.string.scale_nothing_to_listen_with)).isTrue()
         assertThat(says(R.string.scale_connection_lost_headline)).isFalse()
+    }
+
+    @Test
+    fun `a scale that forgot its pairing can be searched for again without leaving`() {
+        var retries = 0
+        show(
+            ScaleUiState(stage = ScaleStage.BLOCKED, problem = ScaleProblem.BOND_LOST),
+            onRetry = { retries++ },
+        )
+
+        // The way to remove the pairing stays, and coming back from it has somewhere to go.
+        assertThat(says(R.string.scale_open_bluetooth_settings)).isTrue()
+        compose.onNodeWithText(context.getString(R.string.scalescreen_try_again)).performClick()
+        assertThat(retries).isEqualTo(1)
+    }
+
+    @Test
+    fun `a phone with Bluetooth off has one way on`() {
+        // The control: every other problem already ends in a single "Try again".
+        show(ScaleUiState(stage = ScaleStage.BLOCKED, problem = ScaleProblem.BLUETOOTH_OFF))
+
+        assertThat(
+            compose.onAllNodes(hasText(context.getString(R.string.scalescreen_try_again)))
+                .fetchSemanticsNodes(),
+        ).hasSize(1)
     }
 
     @Test
