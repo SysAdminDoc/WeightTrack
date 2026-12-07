@@ -80,7 +80,9 @@ $checksumLines = foreach ($name in $artifacts.Keys | Sort-Object) {
     "$($hash.ToLowerInvariant())  $name"
 }
 $checksumPath = Join-Path $outputPath 'SHA256SUMS.txt'
-[IO.File]::WriteAllLines($checksumPath, $checksumLines, [Text.UTF8Encoding]::new($false))
+# LF line ends whatever the platform: WriteAllLines uses CRLF on Windows, and sha256sum -c on
+# Linux and macOS reads the CR as part of each file name, so every line fails to open (v0.5.5).
+[IO.File]::WriteAllText($checksumPath, (($checksumLines -join "`n") + "`n"), [Text.UTF8Encoding]::new($false))
 
 & (Join-Path $rootPath 'tools/check-release-artifacts.ps1') `
     -Root $rootPath `

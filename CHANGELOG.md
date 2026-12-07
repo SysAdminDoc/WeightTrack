@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `sha256sum -c SHA256SUMS.txt` works on Linux and macOS again. The list attached to v0.5.5 first went up with Windows line ends, which made every line fail to open there. It was replaced on the release page the same day with the same hashes.
+
 ## 0.5.5 (2026-12-07)
 
 - You can weigh in on a Bluetooth scale without seeing the number. Turn on "Hide the number while weighing in" in Settings and the weigh-in screen tells you when the scale has been read and when the reading is saved, and prints neither the weight nor anything else the scale measured. The reading still goes into your log and your trend. It's for anybody who follows the trend and would rather not be handed a single morning. Covering the scale's display does no good if the phone then shows the weight in the largest type it has. The switch stays on the phone you set it on.

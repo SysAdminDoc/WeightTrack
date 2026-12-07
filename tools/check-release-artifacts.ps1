@@ -142,6 +142,9 @@ $checksumEntries = @{}
 if (-not (Test-Path -LiteralPath $checksumPath -PathType Leaf)) {
     $problems.Add("missing checksum file: $checksumPath")
 } else {
+    if ([IO.File]::ReadAllBytes($checksumPath) -contains 13) {
+        $problems.Add('SHA256SUMS.txt has CR line ends; sha256sum -c on Linux and macOS reads the CR as part of each file name')
+    }
     foreach ($line in Get-Content -LiteralPath $checksumPath) {
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         if ($line -notmatch '^([0-9a-fA-F]{64})  (.+)$') {
