@@ -52,7 +52,6 @@ interface ScaleConnection {
     fun connect(device: ScaleDevice): Flow<ScaleConnectionEvent>
 }
 
-@Singleton
 /**
  * Whether a broadcast means this scale has forgotten the pairing.
  *
@@ -70,6 +69,7 @@ internal fun isBondLost(action: String?, broadcastAddress: String?, connectedTo:
  */
 internal const val KEY_MISSING_ACTION = "android.bluetooth.device.action.KEY_MISSING"
 
+@Singleton
 class BluetoothScaleConnection @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val runtimeLog: com.weighttrack.diagnostics.RuntimeLog,
