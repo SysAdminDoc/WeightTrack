@@ -106,8 +106,7 @@ refuses to pass unless, for every APK:
 - the archive is aligned for 16 KB memory pages
 - any native library present includes a 64-bit ABI
 
-It also refuses if this page has stopped naming the fingerprints it enforces, or if `SHA256SUMS.txt`
-has Windows line ends (`sha256sum -c` on Linux and macOS can't open a single file from a list like that).
+It also refuses if this page has stopped naming the fingerprints it enforces.
 
 `tools/test-release-artifact-gate.ps1` proves the gate can fail. It runs the checker against a
 prepared release four more times with a wrong package, a wrong signer, a wrong version and a
