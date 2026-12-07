@@ -84,9 +84,15 @@ data class ScaleUiState(
      */
     val ambiguousProfiles: List<Profile> = emptyList(),
 ) {
-    /** Whether the reading needs a yes before it is recorded. */
+    /**
+     * Whether the reading needs a yes before it is recorded.
+     *
+     * Only while it is still waiting for one. Without the stage this stayed true after the
+     * answer, and the question sat under "Saved" with both of its buttons live.
+     */
     val needsConfirming: Boolean
-        get() = reading != null &&
+        get() = stage == ScaleStage.MEASURED &&
+            reading != null &&
             suggestedProfile == null &&
             ambiguousProfiles.isEmpty() &&
             match != null &&

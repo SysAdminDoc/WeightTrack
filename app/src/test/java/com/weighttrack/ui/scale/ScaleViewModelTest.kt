@@ -670,6 +670,24 @@ class ScaleViewModelTest {
     }
 
     @Test
+    fun `the question goes once it has been answered`() = runTest(dispatcher) {
+        weightRepository.add(grams = 82_500)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        scanEvents.emit(broadcast(62_000))
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.needsConfirming).isTrue()
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        // It used to stay on screen under "Saved" with both buttons live, and "Not me" there
+        // threw nothing away: the weight was already in the log.
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.SAVED)
+        assertThat(viewModel.state.value.needsConfirming).isFalse()
+    }
+
+    @Test
     fun `a missing permission stops the scan and says so`() = runTest(dispatcher) {
         scanProblem = ScaleProblem.PERMISSION_MISSING
         val viewModel = viewModel()
