@@ -982,6 +982,13 @@ Audit-only pass at HEAD `9d70b97` (v0.5.0, tree clean). Baseline: 507 core + 1,3
   Acceptance: every dialog renders in all seven appearances and passes the same three checks; `ScreenCoverageTest` fails when a dialog has no fixture; the new class finishes in well under a minute. If the font-size, direction or locale overrides bring the hang back, the note says which one and the rest still ship.
   Complexity: M
 
+- [ ] P3: Retake the seven README screenshots that predate v0.5
+  Why: `docs/screenshots/` was taken on 2026-08-31 for v0.4.0. Settings was retaken for v0.5.5, but every other screen it shows has changed since (between three and seven commits each under `app/src/main/java/com/weighttrack/ui/` for home, charts, history, log, goal, measurements and onboarding), so the README shows an older app than the one people install.
+  Evidence: `git log --since=2026-08-31 -- app/src/main/java/com/weighttrack/ui/<screen>`; `docs/screenshots/*.png` last changed in `1705c40`
+  Touches: `docs/screenshots/`, a seed script for a month of readings and a goal (a debug build takes one through `adb shell run-as com.weighttrack.debug` and `sqlite3`)
+  Acceptance: each of the seven is retaken from a current debug build with seeded history, in the same 1080x2400 frame with a blank status bar as the others, compressed, and checked by eye against the screen it names.
+  Complexity: S
+
 ## Never
 
 Ads. Subscriptions. Accounts. Proprietary cloud. Automated coaching. Social feed. Google Fit API. Moving a shipped feature behind anything.
