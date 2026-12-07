@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- You can weigh in on a Bluetooth scale without seeing the number. Turn on "Hide the number while weighing in" in Settings and the weigh-in screen tells you when the scale has been read and when the reading is saved, and prints neither the weight nor anything else the scale measured. The reading still goes into your log and your trend. It's for anybody who follows the trend and would rather not be handed a single morning. Covering the scale's display does no good if the phone then shows the weight in the largest type it has. The switch stays on the phone you set it on.
+
+- When no scale answers, the weigh-in screen says what to check. Before, a spinner under "Looking for your scale" looked the same for a scale that was asleep and one the app has no way to talk to. After twelve seconds of looking it now suggests stepping on the scale to wake it and closing the maker's own app, and lists the kinds of scale WeightTrack can read.
+
+- A Bluetooth scale that doesn't connect on the first try is tried again. Now and then a connection never forms at all. The phone reports it lost a fraction of a second after asking, and asking again works. WeightTrack used to stop there and say "The scale stopped talking before it sent a weight", which left you stepping off and starting over. It now asks up to three times before saying anything.
+
+- "Try again" after a lost connection finds the scale. The scale that had just failed was still held as the one connected to, so it was left out of the list of scales to pick and wasn't connected to on sight either. The screen sat on "Looking for your scale" for as long as you cared to wait, with the scale right there.
+
+- "Record it anyway?" goes away once you've answered it. After "It is mine" the question stayed on screen under "Saved" with both buttons still working, and "Not me" there threw nothing away because the weight was already in your log.
+
+- "Not me" lets go of the scale. Said in the moment after a reading arrived, it left the connection open with nothing listening, and a scale that's being held on to can't be found by the search that follows.
+
+- A weigh-in that loses its connection says "The scale went quiet" and tells you to step on again. It used to be headed "Nothing to listen with", which is the message for a phone with no Bluetooth and sent people to a switch that was already on.
+
+- Switching Bluetooth off in the middle of a weigh-in says so. The screen used to sit on "Step on the scale" until you left it, because Android tells an app nothing when the radio goes away while it's talking to a scale. It now says Bluetooth is off, and once it's back on "Try again" finds the scale. A question about a reading that had already arrived stays on screen instead of being swapped for the Bluetooth message.
+
 ## 0.5.4 (2026-09-14)
 
 - The big figure on Home can be your actual reading instead of the trend. The trend is still the number worth acting on, because one heavy dinner barely moves it, but while you are losing weight it sits above the scale by design, and being shown something higher than what you just stood on reads as the app arguing with you rather than smoothing anything. Settings, under Trend smoothing, now has a switch for it. Turn it off and Home shows the weight you last recorded and says so. The trend line stays on the chart, and the rate, the projection and the milestones are all still worked out from it, because those are the things it is genuinely better at.
