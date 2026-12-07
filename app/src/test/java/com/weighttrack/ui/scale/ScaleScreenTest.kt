@@ -9,6 +9,7 @@ import com.weighttrack.R
 import com.weighttrack.ble.ScaleDevice
 import com.weighttrack.ble.ScaleKind
 import com.weighttrack.ble.ScaleMatch
+import com.weighttrack.ble.ScaleProblem
 import com.weighttrack.core.scale.ScaleReading
 import com.weighttrack.ui.theme.WeightTrackTheme
 import org.junit.Rule
@@ -64,6 +65,43 @@ class ScaleScreenTest {
             hasText(context.getString(resource), ignoreCase = true),
             useUnmergedTree = true,
         ).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun `a scale that was found and then dropped is not blamed on Bluetooth`() {
+        show(ScaleUiState(stage = ScaleStage.BLOCKED, problem = ScaleProblem.CONNECTION_LOST))
+
+        // "Nothing to listen with" sent somebody to a Bluetooth switch that was already on.
+        assertThat(says(R.string.scale_connection_lost_headline)).isTrue()
+        assertThat(says(R.string.scale_nothing_to_listen_with)).isFalse()
+        assertThat(says(R.string.scale_the_scale_stopped_talking_before_it)).isTrue()
+    }
+
+    @Test
+    fun `a phone with Bluetooth off is still told there is nothing to listen with`() {
+        // The control: the old headline is right for the problems it was written for.
+        show(ScaleUiState(stage = ScaleStage.BLOCKED, problem = ScaleProblem.BLUETOOTH_OFF))
+
+        assertThat(says(R.string.scale_nothing_to_listen_with)).isTrue()
+        assertThat(says(R.string.scale_connection_lost_headline)).isFalse()
+    }
+
+    @Test
+    fun `each way of being stuck has its own headline`() {
+        fun blocked(problem: ScaleProblem) =
+            headlineRes(ScaleUiState(stage = ScaleStage.BLOCKED, problem = problem))
+
+        assertThat(blocked(ScaleProblem.CONNECTION_LOST))
+            .isEqualTo(R.string.scale_connection_lost_headline)
+        assertThat(blocked(ScaleProblem.BOND_LOST)).isEqualTo(R.string.scale_pairing_lost_headline)
+        listOf(
+            ScaleProblem.NO_BLUETOOTH_HARDWARE,
+            ScaleProblem.BLUETOOTH_OFF,
+            ScaleProblem.PERMISSION_MISSING,
+            ScaleProblem.SCAN_FAILED,
+        ).forEach { problem ->
+            assertThat(blocked(problem)).isEqualTo(R.string.scale_nothing_to_listen_with)
+        }
+    }
 
     @Test
     fun `a reading that needs a yes asks for one`() {

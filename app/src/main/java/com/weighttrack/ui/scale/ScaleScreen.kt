@@ -322,25 +322,28 @@ fun ScaleScreen(
 }
 
 @Composable
-private fun headline(state: ScaleUiState): String = when (state.stage) {
-    ScaleStage.BLOCKED -> stringResource(
-        // Not every block is a missing radio. A scale that forgot the pairing is blocked too,
-        // and telling that person there is nothing to listen with sends them nowhere useful.
-        if (state.problem == ScaleProblem.BOND_LOST) {
-            R.string.scale_pairing_lost_headline
-        } else {
-            R.string.scale_nothing_to_listen_with
-        },
-    )
-    ScaleStage.SEARCHING -> stringResource(R.string.scale_looking_for_your_scale)
-    ScaleStage.WAITING_FOR_WEIGHT -> stringResource(R.string.scale_step_on_the_scale)
+private fun headline(state: ScaleUiState): String = stringResource(headlineRes(state))
+
+/** The line under the number, as a resource so that which one is chosen can be checked. */
+@androidx.annotation.StringRes
+internal fun headlineRes(state: ScaleUiState): Int = when (state.stage) {
+    // Not every block is a missing radio. A scale that forgot the pairing is blocked too, and so
+    // is one that was found and then dropped. Telling either of those people there is nothing
+    // to listen with sends them to look at a Bluetooth switch that is already on.
+    ScaleStage.BLOCKED -> when (state.problem) {
+        ScaleProblem.BOND_LOST -> R.string.scale_pairing_lost_headline
+        ScaleProblem.CONNECTION_LOST -> R.string.scale_connection_lost_headline
+        else -> R.string.scale_nothing_to_listen_with
+    }
+    ScaleStage.SEARCHING -> R.string.scale_looking_for_your_scale
+    ScaleStage.WAITING_FOR_WEIGHT -> R.string.scale_step_on_the_scale
     ScaleStage.MEASURED -> when {
         state.suggestedProfile != null || state.ambiguousProfiles.isNotEmpty() ->
-            stringResource(R.string.scale_whose_is_this)
-        state.match == ScaleMatch.OUT_OF_RANGE -> stringResource(R.string.scale_is_this_you)
-        else -> stringResource(R.string.scale_recording)
+            R.string.scale_whose_is_this
+        state.match == ScaleMatch.OUT_OF_RANGE -> R.string.scale_is_this_you
+        else -> R.string.scale_recording
     }
-    ScaleStage.SAVED -> stringResource(R.string.scale_saved)
+    ScaleStage.SAVED -> R.string.scale_saved
 }
 
 @Composable

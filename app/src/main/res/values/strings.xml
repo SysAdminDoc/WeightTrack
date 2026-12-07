@@ -289,6 +289,7 @@
     <string name="scale_a_scale_that_broadcasts_its_weight">A scale that broadcasts its weight needs no tap here. One that does not is connected to when you pick it.</string>
     <string name="scale_use_this_one">Use this one</string>
     <string name="scale_forget_it">Forget it</string>
+    <string name="scale_connection_lost_headline">The scale went quiet</string>
 
     <!-- common -->
     <string name="common_done">Done</string>
@@ -654,7 +655,7 @@
     <string name="scale_bluetooth_is_switched_off_turn_it">Bluetooth is switched off. Turn it on and try again.</string>
     <string name="scale_finding_a_scale_needs_permission_to">Finding a scale needs permission to look for nearby devices. It is used only while this screen is open, and nothing about your location is read.</string>
     <string name="scale_android_would_not_start_the_search">Android would not start the search. Try again in a moment.</string>
-    <string name="scale_the_scale_stopped_talking_before_it">The scale stopped talking before it sent a weight.</string>
+    <string name="scale_the_scale_stopped_talking_before_it">The scale stopped talking before it sent a weight. Step on it again to wake it, then try again.</string>
     <string name="scale_something_went_wrong">Something went wrong.</string>
 
     <!-- settings labels -->
