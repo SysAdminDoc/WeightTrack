@@ -959,6 +959,36 @@ Audit-only pass at HEAD `9d70b97` (v0.5.0, tree clean). Baseline: 507 core + 1,3
   Acceptance: `docs/CONTRIBUTING.md` names WCAG 2.1 AA as the bar for every interactive control and states that no compliance claim is made; each existing accessibility item cites the success criterion it satisfies; the gate's failure messages name the criterion.
   Complexity: S
 
+## Additions from 2026-12-07
+
+- [ ] P1: Run the unit suite at the Robolectric SDK the app targets
+  Why: `app/src/test/resources/robolectric.properties` pins sdk=34 while compile and target are 37, so no unit test has ever executed API 35 or 36 behaviour (predictive back, local network permission checks, Bluetooth bond changes). It sat in Roadmap_Blocked.md from 2026-09-04: at sdk=36 on Robolectric 4.16.1 everything passed except two `ProgressPhotoFailureTest` cases, because that shadow's `BitmapFactory.decodeFile` makes up a 100x100 bitmap for any bytes, and 4.17 was still in beta. As of 2026-12-07 Robolectric 4.18.1 is stable and 4.17 onward runs SDK 37, so nothing outside the repo blocks it any more.
+  Evidence: `app/src/test/resources/robolectric.properties`; `gradle/libs.versions.toml` (`robolectric = "4.16.1"`); https://github.com/robolectric/robolectric/releases
+  Touches: `gradle/libs.versions.toml`, the lockfiles and `gradle/verification-metadata.xml` through `tools/update-dependency-trust.ps1`, every module's `unitTests.all {}` (4.17 and later need `jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")` for SDK 36 and up), `robolectric.properties`, `ProgressPhotoFailureTest`
+  Acceptance: all four unit suites pass at the new pin with the same counts; if the newer shadow still invents a bitmap, the two photo cases carry `@Config(sdk = [34], application = Application::class)` with a comment saying why, and the rest of the suite moves anyway.
+  Complexity: M
+
+- [ ] P2: Measure the long-history fixture on a real phone and reset the budgets from it
+  Why: the fixture in `:benchmark` is built and its budget check can fail, but its numbers come from the pinned `WeightTrack_API35` emulator, which is software rendered: Home cold start measured 873 ms and 1,010 ms median (1,291 ms worst), Home peak heap 18.0 MB, Charts 36.7 MB. Nothing there says whether a phone is inside the 500 ms and 100 ms the original item asks for. It sat in Roadmap_Blocked.md from 2026-08-31 because no phone was attached, and one is reachable now. The benchmark build installs as `com.weighttrack.benchmark` and leaves the real app alone.
+  Evidence: `benchmark/`; `tools/benchmark-budgets.json`; `tools/check-benchmark-budgets.ps1`
+  Touches: `tools/benchmark-budgets.json`, the Building section of README.md if the numbers change what it says
+  Acceptance: with the phone attached, `ANDROID_SERIAL=<its serial> ./gradlew :benchmark:connectedBenchmarkAndroidTest` completes; `tools/benchmark-budgets.json` is reset from that device; the 500 ms open and 100 ms range-switch clauses are judged against it and either met or turned into their own items; frame timing is recorded if the phone's frame timeline carries `frameDurationCpuMs`.
+  Complexity: S
+
+- [ ] P3: A scale that forgot its pairing has no way back but leaving the weigh-in screen
+  Why: `BOND_LOST` puts up a card whose only button opens Android's Bluetooth settings. Unpairing and coming back shows the same card, since nothing on the screen checks again on return and the button never offers "Try again", so the only way on is to back out and open the weigh-in again.
+  Evidence: `app/src/main/java/com/weighttrack/ui/scale/ScaleScreen.kt` (the `ScaleProblem.BOND_LOST` branch of the problem card's button); no resume handling under `app/src/main/java/com/weighttrack/ui/scale/`
+  Touches: `ScaleScreen.kt`, `ScaleScreenTest.kt`
+  Acceptance: after the Bluetooth settings round trip the screen offers a way to search again without leaving it, and a screen test covers it.
+  Complexity: S
+
+- [ ] P3: A Settings switch answers only on the switch itself
+  Why: `ToggleRow` lays out a plain `Text` beside a `Switch`, and only the switch is clickable, so tapping the words of a row does nothing (seen on an S22 on 2026-12-07 with `Hide the number while weighing in`). The row is also two elements to a screen reader rather than one toggle.
+  Evidence: `app/src/main/java/com/weighttrack/ui/settings/SettingsControls.kt` (`ToggleRow`)
+  Touches: `SettingsControls.kt`, the accessibility gate under `app/src/test/java/com/weighttrack/ui/a11y/`
+  Acceptance: the whole row toggles (`Modifier.toggleable` with `Role.Switch`, the `Switch` itself passive), screen readers announce one switch with its label, and the touch-target checks still pass in every appearance.
+  Complexity: S
+
 ## Never
 
 Ads. Subscriptions. Accounts. Proprietary cloud. Automated coaching. Social feed. Google Fit API. Moving a shipped feature behind anything.
