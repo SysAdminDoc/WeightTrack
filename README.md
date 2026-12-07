@@ -89,6 +89,16 @@ The fingerprint that comes back has to match the one published in
 [docs/SECURITY.md](docs/SECURITY.md), which also records the retired key from v0.1.0 and v0.2.0 and what to
 do if you're still on one of those.
 
+## Bluetooth scales
+
+Tap `Weigh in on your scale` on Home and step on the scale. It should show up within a few seconds. After the first reading the app remembers it and connects to it on sight.
+
+WeightTrack listens for scales that use the standard Bluetooth weight service, for Xiaomi Mi scales, and for the Renpho, eufy and Beurer or Sanitas families. None of them has been tried with a real scale yet. The wire formats are tested against published frames and the weigh-in itself against a PC playing a standard scale, so buy somewhere that takes returns. Most scales talk to one app at a time, so close the one yours came with before you step on.
+
+A scale that only talks to its maker's app can still fill your log through Health Connect, as long as that app writes there.
+
+If you'd rather not see the figure, turn on `Hide the number while weighing in` in Settings, under `Weighing in on a Bluetooth scale`. The weigh-in screen then tells you when the reading is saved and shows no weight. The reading still goes into your log and your trend.
+
 ## Building
 
 Needs Android Studio or the command line SDK, with JDK 17 or newer.
@@ -97,8 +107,8 @@ Needs Android Studio or the command line SDK, with JDK 17 or newer.
 ./gradlew assemblePlayDebug       # Play flavour
 ./gradlew assembleFossDebug       # F-Droid flavour, no Google dependencies
 ./gradlew :wear:assembleDebug     # the watch app
-./gradlew :app:testPlayDebugUnitTest # 1,344 Play-flavour tests
-./gradlew :app:testFossDebugUnitTest # 1,350 F-Droid-flavour tests
+./gradlew :app:testPlayDebugUnitTest # 1,393 Play-flavour tests
+./gradlew :app:testFossDebugUnitTest # 1,399 F-Droid-flavour tests
 ./gradlew :core:testDebugUnitTest    # 507 for shared maths, import, scale, food and sync code
 ./gradlew :wear:testDebugUnitTest    # 23 for the watch
 ./gradlew checkFormFactorVersions    # build and verify the exact phone and watch version identity
@@ -121,6 +131,17 @@ than any real phone, so the budgets in `tools/benchmark-budgets.json` are a regr
 rather than a target. They are set from measured runs on one pinned emulator and mean nothing on
 different hardware. Reset them when you change device. `tools/test-benchmark-budget-gate.ps1`
 proves the check can fail.
+
+To try the weigh-in without a scale, `tools/scale-emulator.ps1` turns a Windows PC whose
+Bluetooth radio can act as a peripheral into a standard weight scale the phone can connect to. It
+needs Windows PowerShell 5.1:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\scale-emulator.ps1 -Kg 81.45 -Repeat 3
+```
+
+It can't play a Xiaomi broadcast or any scale the app knows by its name. The comment at the top
+of the script lists its options and the rest of what it can't do.
 
 Every normal build uses strict dependency locks and checks the SHA-256 of each downloaded plugin
 or library. To review an intentional dependency update, regenerate the trust files from a fresh
