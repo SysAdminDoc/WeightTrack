@@ -83,6 +83,8 @@ data class ScaleUiState(
      * that morning: a step change in one trend, a hole in the other, and nothing said so.
      */
     val ambiguousProfiles: List<Profile> = emptyList(),
+    /** Whether the search has been running long enough that a scale should have answered. */
+    val searchedAWhile: Boolean = false,
 ) {
     /**
      * Whether the reading needs a yes before it is recorded.
@@ -97,6 +99,16 @@ data class ScaleUiState(
             ambiguousProfiles.isEmpty() &&
             match != null &&
             !ScaleReadingRouter.recordsWithoutAsking(match)
+
+    /**
+     * Whether to say that nothing has answered, and what to check.
+     *
+     * A search that finds nothing looks identical for a scale that is asleep, one that is busy
+     * talking to the app it came with, and one this app has no way to read, and a spinner under
+     * "Looking for your scale" helps with none of them.
+     */
+    val nothingAnswered: Boolean
+        get() = stage == ScaleStage.SEARCHING && searchedAWhile && devices.isEmpty()
 }
 
 /**
@@ -123,6 +135,7 @@ class ScaleViewModel @Inject constructor(
     private var scanJob: Job? = null
     private var connectJob: Job? = null
     private var settleJob: Job? = null
+    private var quietJob: Job? = null
     private var lastKnownGrams: Int? = null
     private var rememberedAddress: String? = null
     private var rememberedActiveId: Long = 1L
@@ -161,6 +174,7 @@ class ScaleViewModel @Inject constructor(
 
     /** Begins, or begins again after the person has granted the permission. */
     fun start() {
+        quietJob?.cancel()
         val problem = scanner.problem()
         if (problem != null) {
             _state.update { it.copy(stage = ScaleStage.BLOCKED, problem = problem) }
@@ -180,6 +194,7 @@ class ScaleViewModel @Inject constructor(
                 ambiguousProfiles = emptyList(),
                 liveGrams = null,
                 savedGrams = null,
+                searchedAWhile = false,
                 // Starting again means nothing is connected. See the connection going below.
                 connectedTo = null,
             )
@@ -192,6 +207,10 @@ class ScaleViewModel @Inject constructor(
         connectJob?.cancel()
         scanJob = viewModelScope.launch {
             scanner.scan().collect(::onScanEvent)
+        }
+        quietJob = viewModelScope.launch {
+            delay(SEARCH_QUIET_MILLIS)
+            _state.update { it.copy(searchedAWhile = true) }
         }
     }
 
@@ -538,6 +557,7 @@ class ScaleViewModel @Inject constructor(
         scanJob?.cancel()
         connectJob?.cancel()
         settleJob?.cancel()
+        quietJob?.cancel()
         super.onCleared()
     }
 
@@ -558,5 +578,8 @@ class ScaleViewModel @Inject constructor(
          * any more takes Android thirty seconds to give up on.
          */
         const val QUICK_FAILURE_MILLIS = 5_000L
+
+        /** How long a search runs before the screen says nothing has answered. */
+        const val SEARCH_QUIET_MILLIS = 12_000L
     }
 }

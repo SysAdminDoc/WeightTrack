@@ -290,6 +290,10 @@
     <string name="scale_use_this_one">Use this one</string>
     <string name="scale_forget_it">Forget it</string>
     <string name="scale_connection_lost_headline">The scale went quiet</string>
+    <string name="scale_nothing_answered_heading">Nothing has answered yet</string>
+    <string name="scale_nothing_answered_wake">Step on the scale to wake it. Most only switch their Bluetooth on while somebody is standing on them.</string>
+    <string name="scale_nothing_answered_other_app">Close the app that came with the scale, on this phone and any other nearby. A scale talks to one app at a time.</string>
+    <string name="scale_nothing_answered_kinds">WeightTrack listens for scales that use the standard Bluetooth weight service, for Xiaomi Mi scales, and for the Renpho, eufy and Beurer or Sanitas families. A scale outside those can still fill your log through Health Connect, which is in Settings, if its own app writes there.</string>
 
     <!-- common -->
     <string name="common_done">Done</string>

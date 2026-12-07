@@ -470,6 +470,22 @@ internal object ScreenFixtures {
                 onBack = {},
             )
         },
+        // A search nobody has answered, which is the one state of this screen that carries three
+        // paragraphs, so it is the one that has to survive a large font and a narrow window.
+        ScreenFixture("ScaleScreen", "nothing answered") {
+            ScaleScreen(
+                state = ScaleUiState(stage = ScaleStage.SEARCHING, searchedAWhile = true),
+                permissions = listOf("android.permission.BLUETOOTH_SCAN"),
+                onRetry = {},
+                onConnect = {},
+                onSave = {},
+                onSaveToSuggested = {},
+                onSaveTo = {},
+                onDiscard = {},
+                onForgetScale = {},
+                onBack = {},
+            )
+        },
         ScreenFixture("CrashLogScreen", "empty") {
             CrashLogScreen(
                 state = CrashLogUiState(),

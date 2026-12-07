@@ -104,6 +104,38 @@ class ScaleScreenTest {
     }
 
     @Test
+    fun `a search nothing has answered says what to check`() {
+        show(ScaleUiState(stage = ScaleStage.SEARCHING, searchedAWhile = true))
+
+        assertThat(says(R.string.scale_nothing_answered_heading)).isTrue()
+        assertThat(says(R.string.scale_nothing_answered_wake)).isTrue()
+        assertThat(says(R.string.scale_nothing_answered_other_app)).isTrue()
+        assertThat(says(R.string.scale_nothing_answered_kinds)).isTrue()
+    }
+
+    @Test
+    fun `a search that has only just started says nothing of the sort`() {
+        show(ScaleUiState(stage = ScaleStage.SEARCHING))
+
+        assertThat(says(R.string.scale_looking_for_your_scale)).isTrue()
+        assertThat(says(R.string.scale_nothing_answered_heading)).isFalse()
+    }
+
+    @Test
+    fun `a search with a scale to pick offers the scale and not the hint`() {
+        show(
+            ScaleUiState(
+                stage = ScaleStage.SEARCHING,
+                searchedAWhile = true,
+                devices = listOf(scale),
+            ),
+        )
+
+        assertThat(says(R.string.scale_use_this_one)).isTrue()
+        assertThat(says(R.string.scale_nothing_answered_heading)).isFalse()
+    }
+
+    @Test
     fun `a reading that needs a yes asks for one`() {
         // The control for the test below.
         show(

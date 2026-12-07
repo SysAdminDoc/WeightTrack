@@ -670,6 +670,39 @@ class ScaleViewModelTest {
     }
 
     @Test
+    fun `a search that finds nothing says so after a while`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        dispatcher.scheduler.runCurrent()
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.SEARCHING)
+        assertThat(viewModel.state.value.nothingAnswered).isFalse()
+
+        dispatcher.scheduler.advanceTimeBy(ScaleViewModel.SEARCH_QUIET_MILLIS - 1)
+        dispatcher.scheduler.runCurrent()
+        assertThat(viewModel.state.value.nothingAnswered).isFalse()
+
+        dispatcher.scheduler.advanceTimeBy(1)
+        dispatcher.scheduler.runCurrent()
+        assertThat(viewModel.state.value.nothingAnswered).isTrue()
+
+        // The moment a scale turns up there is something to pick, so the hint goes.
+        scanEvents.emit(ScaleScanEvent.Found(standardScale))
+        dispatcher.scheduler.runCurrent()
+        assertThat(viewModel.state.value.nothingAnswered).isFalse()
+    }
+
+    @Test
+    fun `trying again starts the wait for an answer over`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.nothingAnswered).isTrue()
+
+        viewModel.start()
+        dispatcher.scheduler.runCurrent()
+
+        assertThat(viewModel.state.value.nothingAnswered).isFalse()
+    }
+
+    @Test
     fun `the question goes once it has been answered`() = runTest(dispatcher) {
         weightRepository.add(grams = 82_500)
         val viewModel = viewModel()

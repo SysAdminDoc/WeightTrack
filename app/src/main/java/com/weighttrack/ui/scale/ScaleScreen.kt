@@ -267,6 +267,18 @@ fun ScaleScreen(
                 }
             }
 
+            if (state.nothingAnswered) {
+                item {
+                    SectionCard {
+                        SectionHeading(stringResource(R.string.scale_nothing_answered_heading))
+                        Spacer(Modifier.height(4.dp))
+                        ThingToCheck(R.string.scale_nothing_answered_wake)
+                        ThingToCheck(R.string.scale_nothing_answered_other_app)
+                        ThingToCheck(R.string.scale_nothing_answered_kinds)
+                    }
+                }
+            }
+
             val connectable = state.devices.filter { it != state.connectedTo }
             if (connectable.isNotEmpty() && state.reading == null) {
                 item {
@@ -319,6 +331,13 @@ fun ScaleScreen(
             }
         }
     }
+}
+
+/** One of the things worth checking when no scale has answered. */
+@Composable
+private fun ThingToCheck(@androidx.annotation.StringRes line: Int) {
+    Text(text = stringResource(line), style = MaterialTheme.typography.bodyMedium)
+    Spacer(Modifier.height(6.dp))
 }
 
 @Composable
