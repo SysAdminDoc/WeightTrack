@@ -227,8 +227,16 @@ class ScaleViewModel @Inject constructor(
 
     private suspend fun onScanEvent(event: ScaleScanEvent) {
         when (event) {
-            is ScaleScanEvent.Failed ->
-                _state.update { it.copy(stage = ScaleStage.BLOCKED, problem = event.reason) }
+            is ScaleScanEvent.Failed -> _state.update {
+                // A reading already in hand needs nothing more from the radio. Bluetooth going
+                // off in the moment a reading settles used to swap the question about it for a
+                // Bluetooth problem, and trying again from there threw the reading away.
+                if (it.reading != null) {
+                    it
+                } else {
+                    it.copy(stage = ScaleStage.BLOCKED, problem = event.reason)
+                }
+            }
 
             is ScaleScanEvent.Found -> {
                 _state.update { current ->

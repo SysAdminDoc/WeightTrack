@@ -36,6 +36,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -634,6 +635,71 @@ class ScaleViewModelTest {
         assertThat(connectAttempts).isEqualTo(failed)
         assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
         assertThat(viewModel.state.value.problem).isEqualTo(ScaleProblem.CONNECTION_LOST)
+    }
+
+    @Test
+    fun `Bluetooth going off mid weigh-in says so, and trying again once it is back works`() =
+        runTest(dispatcher) {
+            settingsRepository.setScale(standardScale.address, standardScale.name)
+            val afterwards = MutableSharedFlow<ScaleConnectionEvent>(replay = 16)
+            connectScript = { attempt ->
+                if (attempt == 1) {
+                    flowOf(ScaleConnectionEvent.Failed(ScaleProblem.BLUETOOTH_OFF))
+                } else {
+                    afterwards
+                }
+            }
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            scanEvents.emit(ScaleScanEvent.Found(standardScale))
+            scanEvents.emit(ScaleScanEvent.Failed(ScaleProblem.BLUETOOTH_OFF))
+            advanceUntilIdle()
+
+            // Nothing to retry: another attempt with the radio off is the same answer again.
+            assertThat(connectAttempts).isEqualTo(1)
+            assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.BLOCKED)
+            assertThat(viewModel.state.value.problem).isEqualTo(ScaleProblem.BLUETOOTH_OFF)
+            assertThat(viewModel.state.value.connectedTo).isNull()
+
+            // Bluetooth back on, the scale still advertising, and "Try again".
+            scanEvents.resetReplayCache()
+            scanEvents.emit(ScaleScanEvent.Found(standardScale))
+            viewModel.start()
+            advanceUntilIdle()
+            afterwards.emit(ScaleConnectionEvent.Connected)
+            afterwards.emit(measured(82_500))
+            advanceUntilIdle()
+
+            assertThat(connectAttempts).isEqualTo(2)
+            assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.SAVED)
+            assertThat(weightRepository.latest()!!.grams).isEqualTo(82_500)
+        }
+
+    @Test
+    fun `a question on screen outlives Bluetooth going off`() = runTest(dispatcher) {
+        profiles.ensureDefault()
+        val alice = profiles.observeAll().first().single().id
+        val bob = profiles.add("Bob")
+        profiles.setActive(alice)
+        weightRepository.addFor(profileId = alice, grams = 80_400, timestamp = Instant.now())
+        weightRepository.addFor(profileId = bob, grams = 80_900, timestamp = Instant.now())
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        // Off in the moment the reading settles, while the search is still running.
+        scanEvents.emit(broadcast(80_000))
+        runCurrent()
+        scanEvents.emit(ScaleScanEvent.Failed(ScaleProblem.BLUETOOTH_OFF))
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.MEASURED)
+        assertThat(viewModel.state.value.ambiguousProfiles.map { it.id }).containsExactly(alice, bob)
+
+        viewModel.saveTo(bob)
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value.stage).isEqualTo(ScaleStage.SAVED)
+        assertThat(weightRepository.entriesFor(bob)).hasSize(2)
     }
 
     @Test

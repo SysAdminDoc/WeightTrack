@@ -355,6 +355,13 @@ class BluetoothScaleConnection @Inject constructor(
             null
         }
 
+        // Switching Bluetooth off under a connection gives it no callback at all, so without
+        // this the screen waited on "Step on the scale" until somebody left it.
+        val offWatcher = whenBluetoothGoesOff(context) {
+            trySend(ScaleConnectionEvent.Failed(ScaleProblem.BLUETOOTH_OFF))
+            close()
+        }
+
         // The transport is named rather than left to the stack to guess: a scale is low energy
         // only, and letting it choose can land on the classic transport and never connect.
         val gatt = remote.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
@@ -365,6 +372,7 @@ class BluetoothScaleConnection @Inject constructor(
             close()
         }
         awaitClose {
+            runCatching { context.unregisterReceiver(offWatcher) }
             bondWatcher?.let { runCatching { context.unregisterReceiver(it) } }
             if (
                 ContextCompat.checkSelfPermission(

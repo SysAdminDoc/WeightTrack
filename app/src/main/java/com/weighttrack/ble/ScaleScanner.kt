@@ -225,9 +225,16 @@ class BluetoothScaleScanner @Inject constructor(
             close()
             return@callbackFlow
         }
+        // Bluetooth going off stops a scan without a word to the callback, and the search then
+        // waited for scales it could no longer hear.
+        val offWatcher = whenBluetoothGoesOff(context) {
+            trySend(ScaleScanEvent.Failed(ScaleProblem.BLUETOOTH_OFF))
+            close()
+        }
         scanner.startScan(filters, settings, callback)
 
         awaitClose {
+            runCatching { context.unregisterReceiver(offWatcher) }
             if (
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_SCAN) ==
