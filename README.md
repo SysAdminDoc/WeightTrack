@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.5.4-35D6A0?style=for-the-badge">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.5.5-35D6A0?style=for-the-badge">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-4ade80?style=for-the-badge">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android-58A6FF?style=for-the-badge">
   <img alt="Min SDK" src="https://img.shields.io/badge/minSdk-26-8b5cf6?style=for-the-badge">
@@ -15,7 +15,7 @@
   <sub><em>If this project helps you, a coffee helps me keep working on it.</em></sub>
 </p>
 
-# WeightTrack v0.5.4
+# WeightTrack v0.5.5
 
 A free, open-source Android app for tracking weight loss. No subscription, no account, no ads. There is no server behind it: your readings go only where you send them, in an export you take or a folder you point sync at.
 
@@ -82,7 +82,7 @@ signing certificate before you install:
 
 ```sh
 sha256sum -c SHA256SUMS.txt
-apksigner verify --verbose --print-certs WeightTrack-v0.5.4-play-release.apk
+apksigner verify --verbose --print-certs WeightTrack-v0.5.5-play-release.apk
 ```
 
 The fingerprint that comes back has to match the one published in
@@ -107,9 +107,9 @@ Needs Android Studio or the command line SDK, with JDK 17 or newer.
 ./gradlew assemblePlayDebug       # Play flavour
 ./gradlew assembleFossDebug       # F-Droid flavour, no Google dependencies
 ./gradlew :wear:assembleDebug     # the watch app
-./gradlew :app:testPlayDebugUnitTest # 1,393 Play-flavour tests
-./gradlew :app:testFossDebugUnitTest # 1,399 F-Droid-flavour tests
-./gradlew :core:testDebugUnitTest    # 507 for shared maths, import, scale, food and sync code
+./gradlew :app:testPlayDebugUnitTest # 1,472 Play-flavour tests
+./gradlew :app:testFossDebugUnitTest # 1,478 F-Droid-flavour tests
+./gradlew :core:testDebugUnitTest    # 523 for shared maths, import, scale, food and sync code
 ./gradlew :wear:testDebugUnitTest    # 23 for the watch
 ./gradlew checkFormFactorVersions    # build and verify the exact phone and watch version identity
 ```

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.5 (2026-12-07)
 
 - You can weigh in on a Bluetooth scale without seeing the number. Turn on "Hide the number while weighing in" in Settings and the weigh-in screen tells you when the scale has been read and when the reading is saved, and prints neither the weight nor anything else the scale measured. The reading still goes into your log and your trend. It's for anybody who follows the trend and would rather not be handed a single morning. Covering the scale's display does no good if the phone then shows the weight in the largest type it has. The switch stays on the phone you set it on.
 
@@ -12,7 +12,7 @@
 
 - "Record it anyway?" goes away once you've answered it. After "It is mine" the question stayed on screen under "Saved" with both buttons still working, and "Not me" there threw nothing away because the weight was already in your log.
 
-- "Not me" lets go of the scale. Said in the moment after a reading arrived, it left the connection open with nothing listening, and a scale that's being held on to can't be found by the search that follows.
+- "Not me" lets go of the scale. Tapped in the moment after a reading arrived, it used to leave the connection open with nothing listening, and a scale that's being held on to can't be found by the search that follows.
 
 - A weigh-in that loses its connection says "The scale went quiet" and tells you to step on again. It used to be headed "Nothing to listen with", which is the message for a phone with no Bluetooth and sent people to a switch that was already on.
 
